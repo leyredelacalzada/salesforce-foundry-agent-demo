@@ -1,0 +1,416 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Salesforce sObjects REST API",
+    "description": "Connect your Azure AI Foundry agent to Salesforce CRM. Query accounts, contacts, leads, opportunities and execute SOQL queries.",
+    "version": "65.0"
+  },
+  "servers": [
+    {
+      "url": "https://{instance}.my.salesforce.com/services/data/v65.0",
+      "description": "Salesforce Production Instance",
+      "variables": {
+        "instance": {
+          "default": "YOUR_INSTANCE_NAME",
+          "description": "Your Salesforce My Domain name (e.g., 'mycompany' for mycompany.my.salesforce.com)"
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/sobjects": {
+      "get": {
+        "operationId": "listObjects",
+        "summary": "List all Salesforce objects",
+        "description": "Returns a list of all available sObjects in the Salesforce org, including custom objects",
+        "responses": {
+          "200": {
+            "description": "Successful response with list of sObjects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SObjectListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sobjects/{sObject}/describe": {
+      "get": {
+        "operationId": "describeObject",
+        "summary": "Get metadata for a Salesforce object",
+        "description": "Returns complete metadata for a specific sObject including all fields, relationships, record types, and URLs. Use this to understand the structure of objects like Account, Contact, Lead, or Opportunity.",
+        "parameters": [
+          {
+            "name": "sObject",
+            "in": "path",
+            "required": true,
+            "description": "The API name of the Salesforce object (e.g., Account, Contact, Lead, Opportunity, Case)",
+            "schema": {
+              "type": "string",
+              "examples": ["Account", "Contact", "Lead", "Opportunity"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with object metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescribeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/query": {
+      "get": {
+        "operationId": "executeQuery",
+        "summary": "Execute a SOQL query",
+        "description": "Execute a Salesforce Object Query Language (SOQL) query to retrieve records. Example: SELECT Id, Name, Industry FROM Account WHERE Industry = 'Technology' LIMIT 10",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "The SOQL query string. Must be URL encoded.",
+            "schema": {
+              "type": "string",
+              "examples": ["SELECT Id, Name FROM Account LIMIT 10"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sobjects/{sObject}/{id}": {
+      "get": {
+        "operationId": "getRecord",
+        "summary": "Get a specific record by ID",
+        "description": "Retrieve a single Salesforce record by its unique 18-character ID",
+        "parameters": [
+          {
+            "name": "sObject",
+            "in": "path",
+            "required": true,
+            "description": "The API name of the Salesforce object",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The 18-character Salesforce record ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of fields to return",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateRecord",
+        "summary": "Update an existing record",
+        "description": "Update fields on an existing Salesforce record",
+        "parameters": [
+          {
+            "name": "sObject",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "Fields to update on the record"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Record updated successfully"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRecord",
+        "summary": "Delete a record",
+        "description": "Permanently delete a Salesforce record by ID",
+        "parameters": [
+          {
+            "name": "sObject",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Record deleted successfully"
+          }
+        }
+      }
+    },
+    "/sobjects/{sObject}": {
+      "post": {
+        "operationId": "createRecord",
+        "summary": "Create a new record",
+        "description": "Create a new Salesforce record. The request body should contain the field values for the new record.",
+        "parameters": [
+          {
+            "name": "sObject",
+            "in": "path",
+            "required": true,
+            "description": "The API name of the Salesforce object to create",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "Field values for the new record"
+              },
+              "example": {
+                "Name": "Acme Corporation",
+                "Industry": "Technology",
+                "Website": "https://acme.example.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Record created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Salesforce OAuth 2.0 access token"
+      }
+    },
+    "schemas": {
+      "SObjectListResponse": {
+        "type": "object",
+        "properties": {
+          "encoding": {
+            "type": "string"
+          },
+          "maxBatchSize": {
+            "type": "integer"
+          },
+          "sobjects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "labelPlural": {
+                  "type": "string"
+                },
+                "queryable": {
+                  "type": "boolean"
+                },
+                "createable": {
+                  "type": "boolean"
+                },
+                "updateable": {
+                  "type": "boolean"
+                },
+                "deletable": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "DescribeResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "API name of the object"
+          },
+          "label": {
+            "type": "string",
+            "description": "Human-readable label"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "length": {
+                  "type": "integer"
+                },
+                "nillable": {
+                  "type": "boolean"
+                },
+                "createable": {
+                  "type": "boolean"
+                },
+                "updateable": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "recordTypeInfos": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "childRelationships": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "QueryResponse": {
+        "type": "object",
+        "properties": {
+          "totalSize": {
+            "type": "integer",
+            "description": "Total number of records matching the query"
+          },
+          "done": {
+            "type": "boolean",
+            "description": "Whether all results are returned"
+          },
+          "nextRecordsUrl": {
+            "type": "string",
+            "description": "URL to fetch next batch if done is false"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Array of matching records"
+          }
+        }
+      },
+      "CreateResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ID of the newly created record"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  }
+}
